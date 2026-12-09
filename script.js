@@ -128,7 +128,7 @@ const TAG_LABELS = { "alto-en-proteina": "Alto en proteína", "grasa-saturada": 
 const CAUTION_NOTE = "Información de referencia. Revisa siempre la etiqueta física del producto.";
 
 const state = {
-  users: [], currentUser: null, filters: new Set(), activeDiet: "",
+  users: [], currentUser: null, guestMode: false, filters: new Set(), activeDiet: "",
   alertsEnabled: true, lastList: null, scanHistory: [],
   productQuery: "", productChips: new Set(), ingredientQuery: "",
   letter: "", recentMode: false, expandedId: null, recent: [],
@@ -209,17 +209,27 @@ function injectIcons() {
     if (!el.querySelector("svg")) el.insertAdjacentHTML("afterbegin", iconSvg(el.dataset.icon));
   });
 }
+function renderGuestLimitations() {
+  const box = document.getElementById("guest-limitations-box");
+  if (!box) return;
+  box.replaceChildren();
+  if (state.currentUser) return;
+  addAlert(
+    box,
+    "amber",
+    "Limitaciones del modo invitado (sin cuenta)",
+    "No se guarda un perfil de usuario permanente ni se sincronizan datos entre sesiones; no puedes vincular correo/teléfono ni activar 2FA; tus filtros, dieta o historial en modo invitado son temporales o locales sin respaldo de cuenta. Inicia sesión o crea una cuenta para conservar tu perfil."
+  );
+}
 function syncAuthGate() {
-  const loggedIn = Boolean(state.currentUser);
+  const hasAccess = Boolean(state.currentUser || state.guestMode);
   const nav = document.querySelector(".bottom-nav");
-  if (nav) nav.hidden = !loggedIn;
-  if (!loggedIn) {
-    const loginTab = document.getElementById("tab-login");
-    if (loginTab) loginTab.click();
-  }
+  if (nav) nav.hidden = !hasAccess;
+  renderGuestLimitations();
 }
 function showSection(name) {
-  const targetName = state.currentUser ? name : "profile";
+  const hasAccess = Boolean(state.currentUser || state.guestMode);
+  const targetName = hasAccess ? name : "profile";
   document.querySelectorAll(".view").forEach(v => { v.hidden = v.id !== "view-" + targetName; });
   document.querySelectorAll(".bottom-nav button").forEach(b => {
     if (b.dataset.goto === targetName) b.setAttribute("aria-current", "page");
@@ -734,7 +744,7 @@ function initProfileEvents() {
     if (em && !EMAIL_REGEX.test(em)) return showFeedback("auth-feedback", "red", "Correo inválido");
     if (ph && !PHONE_REGEX.test(ph)) return showFeedback("auth-feedback", "red", "Teléfono inválido (10 dígitos)");
     const nu = new Usuario({ nombreUsuario: u, contrasenaHash: await sha256(p), correo: em, telefono: ph, correoVerificado: Boolean(em), telefonoVerificado: Boolean(ph), filtros: [...state.filters], dietaActiva: state.activeDiet });
-    state.users.push(nu); state.currentUser = nu; saveStorage(); renderDiets(); renderFilters(); renderProfileUI(); e.target.reset(); showSection("home");
+    state.users.push(nu); state.currentUser = nu; state.guestMode = false; saveStorage(); renderDiets(); renderFilters(); renderProfileUI(); e.target.reset(); showSection("home");
   });
   document.getElementById("form-login").addEventListener("submit", async e => {
     e.preventDefault();
@@ -782,8 +792,19 @@ function initProfileEvents() {
     state.alertsEnabled = e.target.checked; saveStorage();
     if (state.lastList) compareWithFilters(state.lastList);
   });
+  const guestBtn = document.getElementById("btn-guest-mode");
+  if (guestBtn) {
+    guestBtn.addEventListener("click", () => {
+      state.currentUser = null;
+      state.guestMode = true;
+      renderDiets();
+      renderFilters();
+      renderProfileUI();
+      showSection("home");
+    });
+  }
   document.getElementById("btn-logout").addEventListener("click", () => {
-    state.currentUser = null; state.filters = new Set(); state.activeDiet = "";
+    state.currentUser = null; state.guestMode = false; state.filters = new Set(); state.activeDiet = "";
     saveStorage(); renderDiets(); renderFilters(); renderProfileUI(); showSection("profile");
   });
 }
