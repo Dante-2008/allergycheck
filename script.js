@@ -1,4 +1,4 @@
-﻿const STORAGE_KEY = "allergycheck_db_v1";
+const STORAGE_KEY = "allergycheck_db_v1";
 const SAMPLE_LABEL_TEXT = "Ingredientes: Avena, aceite vegetal (palma, girasol), almendra, cacahuate, lecitina de soja (E322), carragenina, sulfato de calcio, gluten de trigo.";
 const PASSWORD_REGEX = /^[A-Za-z0-9_]{8,16}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,7 +10,7 @@ const NUTRITIONAL_KEYWORDS = [
   "energia", "sodio", "kcal", "carbohidratos", "grasa", "grasas", "aditivo",
   "gluten", "soya", "soja", "almendra", "cacahuate", "mani", "avena",
   "leche", "huevo", "trigo", "carragenina", "sulfato", "alergeno",
-  "nutrimental", "nutricional", "porcion", "envase", "e322", "e407", "e516"
+  "nutrimental", "nutricional", "porcion", "envase", "e322", "e407", "e516", "agua", "purificada", "manantial", "mineral", "potable", "bebida"
 ];
 
 class Ingrediente {
@@ -313,7 +313,7 @@ async function recognizeText(file, onProgress) {
 }
 function validateNutritionalText(raw) {
   const clean = normalize(raw);
-  if (!clean || clean.length < 4) return false;
+  if (!clean || clean.length < 3) return false;
   return NUTRITIONAL_KEYWORDS.some(k => clean.includes(k)) || parseIngredients(raw).length > 0;
 }
 function splitTopLevel(text) {
