@@ -1,0 +1,11 @@
+{
+"name": "allergycheck",
+"version": "1.0.0",
+"description": "ALLERGYCHECK - Aplicacion web para escaneo OCR de etiquetas alimentarias, deteccion de alergenos y comparacion con filtros dieteticos.",
+"main": "script.js",
+"scripts": {
+"start": "npx --yes serve . -l 3000",
+"dev": "npx --yes http-server -p 3000 -c-1"
+},
+"license": "MIT"
+}

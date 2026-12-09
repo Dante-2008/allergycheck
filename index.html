@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALLERGYCHECK</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo" data-icon="leaf"></span>
+      <div><strong>ALLERGYCHECK</strong></div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-theme" aria-label="Cambiar modo luz" data-icon="moon"></button>
+      <button class="icon-btn" id="btn-help" aria-label="Abrir ayuda" data-icon="help"></button>
+      <button class="icon-btn" data-goto="profile" aria-label="Ir a Perfil" data-icon="user"></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-home" aria-label="Inicio">
+      <button class="card home-card featured" data-goto="scan">
+        <span class="home-top"><span class="tile" data-icon="scan"></span><span class="meta">OCR</span></span>
+        <span class="home-title">Escanear</span>
+        <span class="home-desc">Identifica un producto leyendo sus ingredientes <span data-icon="arrow"></span></span>
+      </button>
+      <button class="card home-card" data-goto="products">
+        <span class="home-top"><span class="tile" data-icon="box"></span><span class="meta">PRODUCTOS</span></span>
+        <span class="home-title">Buscar productos</span>
+        <span class="home-desc">Nutrientes, envase e ingredientes <span data-icon="arrow"></span></span>
+      </button>
+      <button class="card home-card" data-goto="ingredients">
+        <span class="home-top"><span class="tile" data-icon="flask"></span><span class="meta">INGREDIENTES</span></span>
+        <span class="home-title">Explorar ingredientes</span>
+        <span class="home-desc">Alérgenos y advertencias <span data-icon="arrow"></span></span>
+      </button>
+      <p class="note"><span data-icon="info"></span>Información basada en fuentes públicas y etiquetas del fabricante</p>
+      <p class="alert alert-amber"><span data-icon="info"></span>Información solo de referencia. Revisa siempre la etiqueta física del producto y consulta datos importantes con un profesional.</p>
+    </section>
+
+    <section class="view" id="view-scan" aria-label="Escanear" hidden>
+      <div class="viewport">
+        <div class="frame"></div>
+        <p class="viewport-hint" id="viewport-hint">CAPTURA LA LISTA DE INGREDIENTES</p>
+        <img id="scan-preview" alt="Vista previa de la imagen elegida" hidden>
+        <div class="viewport-controls">
+          <button class="round dark" id="btn-flash" aria-label="Flash" aria-pressed="false" data-icon="bolt"></button>
+          <button class="round primary" id="btn-capture" aria-label="Tomar foto" data-icon="scan"></button>
+        </div>
+      </div>
+      <input type="file" id="input-camera" accept="image/*" capture="environment" hidden>
+      <input type="file" id="input-gallery" accept="image/*" hidden>
+
+      <div class="card">
+        <p class="meta">CÓMO USAR</p>
+        <h2>Lee los ingredientes directamente del envase.</h2>
+        <ol class="steps">
+          <li><span class="meta">01</span>Busca el bloque que empieza con “Ingredientes”.</li>
+          <li><span class="meta">02</span>Encuadra el texto completo y evita reflejos.</li>
+          <li><span class="meta">03</span>Captura para separar y consultar cada ingrediente.</li>
+        </ol>
+        <button class="btn btn-outline" id="btn-gallery" type="button"><span data-icon="image"></span>Elegir imagen del dispositivo</button>
+        <button class="btn btn-outline" id="btn-sample-label" type="button"><span data-icon="flask"></span>Probar con etiqueta de ejemplo</button>
+      </div>
+
+      <div class="card">
+        <h3>Mis filtros activos</h3>
+        <div class="chips" id="scan-filters"></div>
+      </div>
+
+      <div class="card" id="ocr-progress" hidden>
+        <p id="ocr-status">Procesando imagen con OCR…</p>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="ocr-bar"></span></div>
+      </div>
+
+      <div class="card" id="ocr-results">
+        <p class="empty" id="ocr-empty">Toma o elige una foto para ver los resultados aquí.</p>
+        <div id="ocr-validation-alert" hidden></div>
+        <div id="ocr-content" hidden>
+          <label class="field-label" for="ocr-text">Texto extraído (puedes corregirlo o escribir ingredientes manualmente)</label>
+          <textarea id="ocr-text" rows="4"></textarea>
+          <button class="btn" id="btn-reanalyze" type="button">Analizar texto</button>
+          <h3>Ingredientes identificados (toca uno para ver detalle)</h3>
+          <div class="chips" id="ocr-chips"></div>
+          <h3>Coincidencias y advertencias</h3>
+          <div id="ocr-warnings"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="list-head">
+          <h3>Historial de escaneos</h3>
+          <button class="link-btn" id="btn-clear-scans" type="button">Limpiar</button>
+        </div>
+        <div class="list" id="scan-history-list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-products" aria-label="Productos" hidden>
+      <div class="card">
+        <label class="field-label" for="product-search">Buscar en el catálogo</label>
+        <div class="search"><span data-icon="search"></span><input type="search" id="product-search" placeholder="Ej. yogur griego, avena, cacao…" autocomplete="off"></div>
+        <div class="chips" id="product-chips"></div>
+      </div>
+      <p class="meta" id="product-count" aria-live="polite"></p>
+      <div class="list" id="product-list"></div>
+    </section>
+
+    <section class="view" id="view-ingredients" aria-label="Ingredientes" hidden>
+      <div class="card">
+        <span class="tile" data-icon="flask"></span>
+        <h2>¿Qué contiene tu comida?</h2>
+        <p class="muted">Busca por nombre, código E o etiqueta dietaria. Mostramos contexto, no diagnósticos.</p>
+        <div class="search"><span data-icon="search"></span><input type="search" id="ingredient-search" placeholder="Ingrediente o etiqueta…" aria-label="Buscar ingrediente" autocomplete="off"></div>
+        <p class="meta">LEYENDA</p>
+        <div class="chips tags">
+          <span class="chip chip-allergen">Alérgeno</span><span class="chip chip-caution">Precaución</span>
+          <span class="chip chip-compatible">Compatible</span><span class="chip chip-regulatory">Normativa</span>
+        </div>
+        <p class="legend-note"><strong>Normativa</strong> indica el estado regulatorio del ingrediente según autoridades y estándares alimentarios.</p>
+      </div>
+      <div>
+        <p class="meta">ÍNDICE A–Z</p>
+        <div class="alpha" id="alpha-index"></div>
+      </div>
+      <div class="list-head">
+        <h2 id="ingredient-count" aria-live="polite"></h2>
+        <button class="link-btn" id="btn-recent" aria-pressed="false" type="button">Consultas recientes</button>
+      </div>
+      <div class="list" id="ingredient-list"></div>
+    </section>
+
+    <section class="view" id="view-profile" aria-label="Perfil" hidden>
+      <div class="card profile-head">
+        <span class="tile" data-icon="user"></span>
+        <div>
+          <h2 id="profile-username">Usuario invitado</h2>
+          <p class="muted" id="profile-contact">Sin correo ni teléfono vinculados</p>
+        </div>
+      </div>
+
+      <div class="card" id="auth-card">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn" id="tab-login" type="button" aria-selected="true">Iniciar sesión</button>
+          <button class="tab-btn" id="tab-register" type="button" aria-selected="false">Crear cuenta</button>
+          <button class="tab-btn" id="tab-recover" type="button" aria-selected="false">Recuperar</button>
+        </div>
+
+        <form id="form-login" class="form-stack">
+          <label class="field-label" for="login-user">Nombre de usuario</label>
+          <input class="input" type="text" id="login-user" placeholder="Ej. usuario_demo" required>
+          <label class="field-label" for="login-pass">Contraseña</label>
+          <input class="input" type="password" id="login-pass" placeholder="8–16 caracteres (A-Z, 0-9, _)" required>
+          <button class="btn" type="submit">Entrar a mi cuenta</button>
+          <p class="muted small-note">Cuenta de prueba lista: <strong>usuario_demo</strong> / <strong>Demo_1234</strong></p>
+        </form>
+
+        <form id="form-register" class="form-stack" hidden>
+          <label class="field-label" for="reg-user">Nombre de usuario (único)</label>
+          <input class="input" type="text" id="reg-user" placeholder="Ej. dante_dev" required>
+          <label class="field-label" for="reg-pass">Contraseña (8–16 caracteres, letras, números o _)</label>
+          <input class="input" type="password" id="reg-pass" placeholder="Mín. 8, máx. 16 caracteres" required>
+          <label class="field-label" for="reg-email">Correo electrónico (opcional)</label>
+          <input class="input" type="email" id="reg-email" placeholder="nombre@correo.com">
+          <label class="field-label" for="reg-phone">Teléfono (opcional, 10 dígitos)</label>
+          <input class="input" type="tel" id="reg-phone" placeholder="3312345678">
+          <button class="btn" type="submit">Registrar cuenta (SHA-256)</button>
+        </form>
+
+        <form id="form-recover" class="form-stack" hidden>
+          <label class="field-label" for="rec-email">Correo electrónico vinculado</label>
+          <input class="input" type="email" id="rec-email" placeholder="nombre@correo.com" required>
+          <label class="field-label" for="rec-new-pass">Nueva contraseña (8–16 caracteres, alfanuméricos y _)</label>
+          <input class="input" type="password" id="rec-new-pass" placeholder="Nueva contraseña" required>
+          <button class="btn" type="submit">Verificar correo y restablecer</button>
+        </form>
+
+        <div id="auth-feedback" hidden></div>
+      </div>
+
+      <div class="card">
+        <h3>Dietas y perfiles preestablecidos</h3>
+        <p class="muted small-note">Aplica un grupo de filtros automáticamente o personalízalos abajo.</p>
+        <div class="chips" id="profile-diets"></div>
+      </div>
+
+      <div class="card">
+        <h3>Filtros personales (ingredientes a evitar)</h3>
+        <div class="chips" id="profile-filters"></div>
+      </div>
+
+      <div class="card" id="security-card">
+        <h3>Contacto y verificación</h3>
+        <form id="form-contact" class="form-stack">
+          <label class="field-label" for="bind-email">Correo electrónico</label>
+          <div class="inline-row">
+            <input class="input" type="email" id="bind-email" placeholder="usuario@ejemplo.com">
+            <button class="btn btn-sm" id="btn-verify-email" type="button">Vincular</button>
+          </div>
+          <label class="field-label" for="bind-phone">Número telefónico</label>
+          <div class="inline-row">
+            <input class="input" type="tel" id="bind-phone" placeholder="3312345678">
+            <button class="btn btn-sm" id="btn-verify-phone" type="button">Vincular</button>
+          </div>
+        </form>
+        <div id="contact-feedback" hidden></div>
+
+        <label class="row">
+          <span>Verificación en dos pasos</span>
+          <input type="checkbox" role="switch" id="toggle-2fa">
+        </label>
+        <p class="muted small-note" id="twofa-hint">Requiere tener un correo electrónico o teléfono vinculado.</p>
+      </div>
+
+      <div class="card" id="password-card" hidden>
+        <h3>Cambiar contraseña</h3>
+        <form id="form-change-pass" class="form-stack">
+          <label class="field-label" for="cur-pass">Contraseña actual</label>
+          <input class="input" type="password" id="cur-pass" required>
+          <label class="field-label" for="new-pass">Nueva contraseña (8–16 caracteres, A-Z, 0-9, _)</label>
+          <input class="input" type="password" id="new-pass" required>
+          <label class="field-label" for="rep-pass">Repetir nueva contraseña</label>
+          <input class="input" type="password" id="rep-pass" required>
+          <button class="btn" type="submit">Actualizar contraseña</button>
+        </form>
+        <div id="pass-feedback" hidden></div>
+      </div>
+
+      <div class="card">
+        <h3>Ajustes</h3>
+        <label class="row">Modo oscuro <input type="checkbox" role="switch" id="toggle-theme"></label>
+        <label class="row">Avisos de alérgenos <input type="checkbox" role="switch" id="toggle-alerts" checked></label>
+      </div>
+
+      <button class="btn btn-outline" id="btn-logout" type="button" hidden>Cerrar sesión</button>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button data-goto="home" data-icon="home">Inicio</button>
+    <button data-goto="scan" data-icon="scan">Escanear</button>
+    <button data-goto="products" data-icon="box">Productos</button>
+    <button data-goto="ingredients" data-icon="flask">Ingredientes</button>
+    <button data-goto="profile" data-icon="user">Perfil</button>
+  </nav>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div>
+  </div>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">Ayuda</h2>
+    <p>Ve a <strong>Escanear</strong>, toma una foto de la lista de ingredientes (o usa la etiqueta de ejemplo) y revisa qué ingredientes se identifican.</p>
+    <p>Activa tus filtros o dietas en <strong>Perfil</strong> para recibir advertencias claras cuando un ingrediente no sea compatible contigo.</p>
+    <p class="muted">La información es solo de referencia; confirma siempre en la etiqueta del producto.</p>
+    <button class="btn" id="btn-help-close" type="button">Entendido</button>
+  </dialog>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
