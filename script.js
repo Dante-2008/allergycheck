@@ -440,7 +440,7 @@ function analyzeText(text, recordHistory = false) {
   renderIdentifiedIngredients(list);
   const conflicts = compareWithFilters(list);
   if (recordHistory && text && text.trim()) {
-    state.scanHistory.unshift(new Escaneo({ textoDetectado: text.trim(), capturaValida: true, ingredientesDetectados: list, conflictos }).generarResultado());
+    state.scanHistory.unshift(new Escaneo({ textoDetectado: text.trim(), capturaValida: true, ingredientesDetectados: list, conflicts: conflicts }).generarResultado());
     saveStorage(); renderScanHistory();
   }
 }
