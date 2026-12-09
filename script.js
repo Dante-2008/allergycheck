@@ -159,13 +159,14 @@ async function initStorage() {
       state.alertsEnabled = parsed.alertsEnabled !== false;
       const active = parsed.currentUsername ? state.users.find(u => u.nombreUsuario === parsed.currentUsername) : null;
       if (active) { state.currentUser = active; state.filters = new Set(active.filtros); state.activeDiet = active.dietaActiva || ""; }
-      else { state.filters = new Set(parsed.guestFilters || []); state.activeDiet = parsed.guestDiet || ""; }
+      else { state.currentUser = null; state.filters = new Set(); state.activeDiet = ""; }
       return;
     }
   } catch (e) {}
   state.users = [demoUser];
-  state.currentUser = demoUser;
-  state.filters = new Set(demoUser.filtros);
+  state.currentUser = null;
+  state.filters = new Set();
+  state.activeDiet = "";
   saveStorage();
 }
 
@@ -208,12 +209,23 @@ function injectIcons() {
     if (!el.querySelector("svg")) el.insertAdjacentHTML("afterbegin", iconSvg(el.dataset.icon));
   });
 }
+function syncAuthGate() {
+  const loggedIn = Boolean(state.currentUser);
+  const nav = document.querySelector(".bottom-nav");
+  if (nav) nav.hidden = !loggedIn;
+  if (!loggedIn) {
+    const loginTab = document.getElementById("tab-login");
+    if (loginTab) loginTab.click();
+  }
+}
 function showSection(name) {
-  document.querySelectorAll(".view").forEach(v => { v.hidden = v.id !== "view-" + name; });
+  const targetName = state.currentUser ? name : "profile";
+  document.querySelectorAll(".view").forEach(v => { v.hidden = v.id !== "view-" + targetName; });
   document.querySelectorAll(".bottom-nav button").forEach(b => {
-    if (b.dataset.goto === name) b.setAttribute("aria-current", "page");
+    if (b.dataset.goto === targetName) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  syncAuthGate();
   window.scrollTo(0, 0);
 }
 function applyTheme(theme) {
@@ -722,7 +734,7 @@ function initProfileEvents() {
     if (em && !EMAIL_REGEX.test(em)) return showFeedback("auth-feedback", "red", "Correo inválido");
     if (ph && !PHONE_REGEX.test(ph)) return showFeedback("auth-feedback", "red", "Teléfono inválido (10 dígitos)");
     const nu = new Usuario({ nombreUsuario: u, contrasenaHash: await sha256(p), correo: em, telefono: ph, correoVerificado: Boolean(em), telefonoVerificado: Boolean(ph), filtros: [...state.filters], dietaActiva: state.activeDiet });
-    state.users.push(nu); state.currentUser = nu; saveStorage(); renderProfileUI(); e.target.reset();
+    state.users.push(nu); state.currentUser = nu; saveStorage(); renderDiets(); renderFilters(); renderProfileUI(); e.target.reset(); showSection("home");
   });
   document.getElementById("form-login").addEventListener("submit", async e => {
     e.preventDefault();
@@ -772,7 +784,7 @@ function initProfileEvents() {
   });
   document.getElementById("btn-logout").addEventListener("click", () => {
     state.currentUser = null; state.filters = new Set(); state.activeDiet = "";
-    saveStorage(); renderDiets(); renderFilters(); renderProfileUI();
+    saveStorage(); renderDiets(); renderFilters(); renderProfileUI(); showSection("profile");
   });
 }
 
