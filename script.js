@@ -312,9 +312,14 @@ async function recognizeText(file, onProgress) {
   return res && res.data ? res.data.text : "";
 }
 function validateNutritionalText(raw) {
-  const clean = normalize(raw);
-  if (!clean || clean.length < 3) return false;
-  return NUTRITIONAL_KEYWORDS.some(k => clean.includes(k)) || parseIngredients(raw).length > 0;
+const clean = normalize(raw);
+if (!clean) return false;
+if (NUTRITIONAL_KEYWORDS.some(k => clean.includes(k)) || parseIngredients(raw).length > 0) {
+return true;
+}
+const tokens = clean.split(/\s+/).filter(t => /[a-z0-9]{2,}/.test(t));
+const lettersOnly = clean.replace(/[^a-z]/g, "");
+return lettersOnly.length >= 4 && tokens.length >= 1;
 }
 function splitTopLevel(text) {
   const parts = []; let depth = 0, cur = "";
