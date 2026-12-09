@@ -304,9 +304,52 @@ function renderFilters() {
     });
   });
 }
+async function prepareImageForOcr(file, maxDimension = 1400) {
+  if (!file || !file.type || !file.type.startsWith("image/")) return file;
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const largest = Math.max(w, h);
+        if (!w || !h || largest <= maxDimension) {
+          URL.revokeObjectURL(url);
+          resolve(file);
+          return;
+        }
+        const scale = maxDimension / largest;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+          URL.revokeObjectURL(url);
+          resolve(blob || file);
+        }, "image/jpeg", 0.85);
+      } catch (e) {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
 async function recognizeText(file, onProgress) {
   if (!window.Tesseract) throw new Error("Tesseract.js no cargó.");
-  const res = await window.Tesseract.recognize(file, "spa+eng", {
+  const target = await prepareImageForOcr(file, 1400);
+  const res = await window.Tesseract.recognize(target, "spa+eng", {
     logger: m => { if (m.status === "recognizing text" && onProgress) onProgress(m.progress || 0); }
   });
   return res && res.data ? res.data.text : "";
